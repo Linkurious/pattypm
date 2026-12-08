@@ -103,6 +103,7 @@ class PattyService {
   set options(options) {
     Utils.check.properties('options', options, Utils.SERVICE_OPTIONS_PROPERTIES(this._home));
     this._options = options;
+    this.state.disabled = options.disabled;
     this._log('updating options ' + JSON.stringify(options));
 
     if (this.state.started && options.disabled) {
@@ -150,9 +151,6 @@ class PattyService {
    * @private
    */
   _start(delay) {
-    const absBinPath = this.getAbsBinPath();
-    Utils.check.file('binPath', absBinPath);
-
     // if already starting, return the promise
     if (this._startingPromise) {
       this._log('start called while already starting, being smart');
@@ -160,21 +158,17 @@ class PattyService {
     }
 
     return this._startingPromise = Utils.resolveIn(delay).then(() => {
-      return this._spawn(absBinPath);
-    }).catch(e => {
-      this._startingPromise = null;
-      return Promise.reject(e);
+      return this._spawn();
     }).finally(() => {
       this._startingPromise = null;
     });
   }
 
   /**
-   * @param {string} absBinPath
    * @returns {Promise<number|null>}
    * @private
    */
-  _spawn(absBinPath) {
+  _spawn() {
     return new Promise((resolve, reject) => {
 
       // the service is disabled
@@ -186,6 +180,9 @@ class PattyService {
       if (this._wantStop) {
         return resolve(null);
       }
+
+      const absBinPath = this.getAbsBinPath();
+      Utils.check.file('binPath', absBinPath);
 
       this._log('SPAWN: ' + JSON.stringify(this.options, ' ', null));
       this._log('SPAWN bin path: ' + JSON.stringify(absBinPath, ' ', null));
