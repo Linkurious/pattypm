@@ -317,7 +317,15 @@ class Patty {
         return p.then(() => {
           return Utils.resolveIn(1500);
         }).then(() => {
-          return this.client.pingServer({retries: 2, timeout: 1500}).catch(e => {
+          // timeout after 30s regardless of the number of retries, retry delay of 1s
+          const startTimeout = Date.now() + 30000;
+          const ping = () => this.client.pingServer().catch(e => {
+            if (Date.now() >= startTimeout) {
+              return Promise.reject(e);
+            }
+            return Utils.resolveIn(1000).then(ping);
+          });
+          return ping().catch(e => {
             return PattyError.otherP(this.options.name + ' could not be started', e);
           });
         }).then(() => true);
